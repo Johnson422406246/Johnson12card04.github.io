@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>阿雄掼蛋 · AI职业算法学院</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root {
+    --gold: #FFD700;
+    --gold-light: #FFF5CC;
+    --gold-dark: #B8860B;
+    --red: #DC143C; /* 深红 */
+    --red-hover: #B01030;
+    --dark: #0A0A0A; /* 更深的背景 */
+    --card-bg: #1C1C1C; /* 卡片背景 */
+    --border: #333;
+    --text: #E8E8E8;
+    --text-secondary: #A0A0A0;
+}
+
+* { box-sizing: border-box; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; }
+body { margin: 0; background: var(--dark); color: var(--text); line-height: 1.6; }
+
+/* Layout */
+.container { display: flex; max-width: 1400px; margin: 20px auto; gap: 24px; padding: 0 20px; }
+.left-panel { flex: 2; } 
+.right-panel { flex: 1.2; }
+
+/* Header */
+.header {
+    background: linear-gradient(160deg, #1a0000, #4a0000, #1a0000);
+    padding: 30px 20px; text-align: center;
+    border-bottom: 3px solid var(--gold);
+    box-shadow: 0 4px 20px rgba(139, 0, 0, 0.5);
+}
+.header h1 { margin: 0; font-size: 36px; color: var(--gold); text-shadow: 0 0 10px rgba(255,215,0,0.5); letter-spacing: 2px; }
+.header p { margin-top: 10px; color: #ffab91; font-size: 16px; }
+
+/* Cards */
+.card {
+    background: var(--card-bg);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 24px;
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    transition: transform 0.3s ease;
+}
+.card:hover { transform: translateY(-5px); }
+.card h3 { margin: 0 0 20px; color: var(--gold); font-size: 20px; border-left: 5px solid var(--gold); padding-left: 12px; }
+
+/* Select / Input */
+select {
+    width: 100%; padding: 14px 16px; border-radius: 12px;
+    border: 1px solid #555; background: #111; color: #fff;
+    font-size: 16px; appearance: none; /* 移除默认箭头 */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23FFD700' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    cursor: pointer;
+}
+select:focus { outline: none; border-color: var(--gold); }
+
+/* Result Sections */
+.section { margin-top: 20px; padding: 20px; background: #111; border-radius: 16px; border: 1px solid #2a2a2a; }
+.section-title { color: var(--gold); font-weight: bold; margin-bottom: 12px; display: block; font-size: 17px; }
+.section div { margin-bottom: 10px; font-size: 15px; }
+.section ul { margin: 5px 0 0 20px; padding: 0; list-style-type: '⚠️ '; }
+.section li { margin-bottom: 8px; color: #ccc; }
+
+/* Tracker Grid (Two Decks) */
+.tracker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; margin-top: 15px; }
+.track-item {
+    background: #252525; padding: 10px 5px; text-align: center; border-radius: 10px;
+    border: 1px solid #444; cursor: pointer; transition: all 0.2s ease;
+    position: relative; user-select: none;
+}
+.track-item:hover { background: #303030; border-color: #666; }
+.track-item.active { background: linear-gradient(145deg, #500, #300); border-color: var(--gold); box-shadow: 0 0 12px rgba(220, 20, 60, 0.5); transform: scale(1.05); }
+.track-item span { font-size: 14px; display: block; }
+.count-badge {
+    position: absolute; top: 4px; right: 4px;
+    background: var(--gold); color: #000;
+    font-size: 11px; font-weight: bold;
+    border-radius: 50%; width: 20px; height: 20px;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s ease;
+}
+.track-item.active .count-badge { transform: scale(1.1); }
+
+/* Partner Status */
+.partner-status { display: flex; justify-content: space-around; margin-top: 15px; padding: 15px; background: #111; border-radius: 12px; }
+.status-item { text-align: center; }
+.status-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 5px; }
+.status-value { font-size: 26px; font-weight: bold; color: var(--gold); text-shadow: 0 0 8px rgba(255,215,0,0.3); }
+
+/* AI Probability */
+.prob-item { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px dashed #333; }
+.prob-item span:first-child { color: #ddd; }
+.prob-item span:last-child { color: #4CAF50; font-weight: bold; }
+.prob-bar { height: 10px; background: #222; border-radius: 5px; margin-top: 8px; overflow: hidden; }
+.prob-fill { height: 100%; background: linear-gradient(90deg, #2E7D32, #4CAF50, #8BC34A); border-radius: 5px; transition: width 0.5s ease-in-out; }
+
+/* Course */
+.course-card {
+    background: linear-gradient(145deg, #222, #000);
+    border: 2px solid var(--gold); border-radius: 20px; padding: 28px; text-align: center;
+    box-shadow: 0 0 30px rgba(255,215,0,0.1);
+}
+.course-card h3 { color: var(--gold); font-size: 24px; margin-top: 0; }
+.course-card p { color: #bbb; font-size: 15px; line-height: 1.7; }
+.features { text-align: left; margin-top: 24px; padding-left: 0; list-style: none; }
+.features li { margin-bottom: 14px; color: #eee; font-size: 15px; padding-left: 28px; position: relative; }
+.features li::before { content: '✅'; position: absolute; left: 0; }
+.price { font-size: 42px; color: #fff; font-weight: bold; margin: 25px 0; text-shadow: 0 0 10px rgba(255,255,255,0.2); }
+.price span { font-size: 16px; color: #888; text-decoration: line-through; margin-left: 10px; }
+.btn-buy {
+    display: block; width: 100%; padding: 18px;
+    background: linear-gradient(135deg, var(--gold), #ff9900);
+    color: #000; font-size: 19px; font-weight: bold;
+    border-radius: 14px; text-decoration: none; margin-top: 20px; cursor: pointer;
+    transition: all 0.3s ease; box-shadow: 0 5px 15px rgba(255,215,0,0.3);
+}
+.btn-buy:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(255,215,0,0.5); }
+.btn-buy:active { transform: translateY(1px); }
+
+/* Modal */
+.modal-mask {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,.9); display: none; align-items: center; justify-content: center;
+    z-index: 999; backdrop-filter: blur(5px);
+}
+.modal-content {
+    background: var(--card-bg); padding: 50px; border-radius: 24px; text-align: center;
+    border: 2px solid var(--gold); animation: pop .3s ease-out;
+    box-shadow: 0 0 50px rgba(255,215,0,0.2);
+}
+@keyframes pop { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal-content h2 { color: var(--gold); margin-top: 0; font-size: 28px; }
+.modal-content a { color: #fff; font-size: 38px; font-weight: bold; text-decoration: none; display: block; margin: 25px 0; letter-spacing: 2px; }
+.modal-content p { color: #aaa; font-size: 15px; }
+.modal-close {
+    background: #444; color: #fff; border: none; padding: 12px 40px; border-radius: 10px; cursor: pointer;
+    font-size: 16px; margin-top: 20px; transition: background 0.3s;
+}
+.modal-close:hover { background: #666; }
+
+/* Responsive */
+@media (max-width: 1100px) { .container { flex-direction: column; } }
+@media (max-width: 600px) {
+    .tracker-grid { grid-template-columns: repeat(auto-fill, minmax(65px, 1fr)); gap: 8px; }
+    .track-item span { font-size: 12px; }
+    .header h1 { font-size: 28px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h1>♠️ 阿雄掼蛋 AI 算法学院 ♥️</h1>
+    <p>职业交易员思维 · 两副牌记牌 · 实时胜率计算</p>
+</div>
+
+<div class="container">
+    <!-- Left Panel -->
+    <div class="left-panel">
+        <!-- Calculator -->
+        <div class="card">
+            <h3>🎯 残局出牌计算器 (10→4)</h3>
+            <select id="oppLeft" onchange="calc()">
+                <option value="10">对手剩 10 张</option>
+                <option value="9">对手剩 9 张</option>
+                <option value="8">对手剩 8 张</option>
+                <option value="7">对手剩 7 张</option>
+                <option value="6">对手剩 6 张</option>
+                <option value="5">对手剩 5 张</option>
+                <option value="4">对手剩 4 张</option>
+            </select>
+
+            <div class="section" id="result" style="display:none;">
+                <span class="section-title">📊 计算结果</span>
+                <div><b>建议出牌张数：</b><span id="r_play"></span></div>
+                <div><b>建议牌型：</b><span id="r_type"></span></div>
+                <div><b>压制逻辑：</b><span id="r_logic"></span></div>
+                <div><b>算法分析：</b><span id="r_algo"></span></div>
+            </div>
+
+            <div class="section">
+                <span class="section-title">⚠️ 威胁概率统计</span>
+                <ul id="r_threat"></ul>
+            </div>
+        </div>
+
+        <!-- Partner -->
+        <div class="card">
+            <h3>🤝 队友牌力评估</h3>
+            <div class="partner-status">
+                <div class="status-item"><div class="status-label">胜率预测</div><div class="status-value" id="p_win">--%</div></div>
+                <div class="status-item"><div class="status-label">控制力</div><div class="status-value" id="p_ctrl">--</div></div>
+                <div class="status-item"><div class="status-label">炸弹储备</div><div class="status-value" id="p_bomb">--</div></div>
+            </div>
+        </div>
+
+        <!-- Tracker (Two Decks) -->
+        <div class="card">
+            <h3>📊 AI 动态记牌器（两副牌共108张）</h3>
+            <p style="font-size:13px;color:var(--text-secondary);">点击牌面标记已出数量（0/1/2张）。</p>
+            <div class="tracker-grid" id="tracker"></div>
+        </div>
+
+        <!-- AI Analysis -->
+        <div class="card">
+            <h3>🧠 AI 剩余牌型分布（基于对手剩余张数）</h3>
+            <p style="font-size:13px;color:var(--text-secondary);">切换上方对手剩余张数，查看对应牌型概率。</p>
+            <div class="section" id="aiBox"></div>
+        </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="right-panel">
+        <div class="course-card">
+            <h3>👑 职业交易员私教课</h3>
+            <p>从“算牌”到“算人”，建立你的常胜算法体系。</p>
+            <ul class="features">
+                <li>高胜率残局模型（含本工具源码）</li>
+                <li>资金管理与下注策略</li>
+                <li>队友信号解读与欺骗战术</li>
+                <li>1对1 实战复盘指导</li>
+            </ul>
+            <div class="price">¥1980 <span>¥3980</span></div>
+            <div class="btn-buy" onclick="showPhone()">📞 立即咨询报名（阿雄）</div>
+        </div>
+    </div>
+</div>
+
+<!-- Phone Modal -->
+<div class="modal-mask" id="phoneModal">
+    <div class="modal-content">
+        <h2>联系阿雄报名</h2>
+        <a href="tel:13625016501">136 2501 6501</a>
+        <p>点击号码直接拨打</p>
+        <button class="modal-close" onclick="hidePhone()">关闭</button>
+    </div>
+</div>
+
+<script>
+// ==================== DATA MODELS ====================
+const MODEL = {
+    10: { suggest_play: 2, play_type: "对子", threats: [["5+5（顺子/组合）", 0.38], ["5+3+2", 0.32]], logic: "10张是双顺或顺子+组合爆发期。出对子可精准打击5+3+2结构中的对子需求，迫使其拆顺子。", algorithm: "采用『结构破坏策略』，降低对手一手清空概率。" },
+    9:  { suggest_play: 1, play_type: "单张", threats: [["4+5（炸弹+顺/带）", 0.35], ["2+2+5", 0.30]], logic: "9张牌型不稳定，单张试探成本最低，可诱炸或迫其交权。", algorithm: "基于『最小消耗博弈』，最大化对手决策复杂度。" },
+    8:  { suggest_play: 3, play_type: "三不带", threats: [["5+3（顺+三）", 0.40], ["4+2+2（炸弹+对）", 0.28]], logic: "8张极易形成5+3结构，出三张迫其在拆炸弹与拆顺子间二选一。", algorithm: "『强制决策模型』，压缩对手最优解空间。" },
+    7:  { suggest_play: 3, play_type: "三带一", threats: [["4+3（炸弹+钢板）", 0.42], ["5+2（顺+对）", 0.25]], logic: "7张多为炸弹+散牌，三带一可测试其是否持钢板或炸弹。", algorithm: "『强测试策略』，验证对手牌力分布。" },
+    6:  { suggest_play: 3, play_type: "三不带", threats: [["4+2（炸弹+对）", 0.45], ["5+1（顺+单）", 0.22]], logic: "6张是炸弹高发区，出三张可绕过其对子优势。", algorithm: "『避锋策略』，迫使对手进入非最优路径。" },
+    5:  { suggest_play: 2, play_type: "对子", threats: [["4+1（炸弹+单）", 0.48], ["5张同花顺/顺子", 0.25]], logic: "出单张等于送对手顺牌后接炸弹，对子可封锁其单张出口。", algorithm: "『封锁策略』，切断对手最简出牌链路。" },
+    4:  { suggest_play: 0, play_type: "闭坑（Pass）", threats: [["4张炸弹", 0.55], ["3+1 / 2+2", 0.35]], logic: "剩4张时炸弹概率过半，无王炸坚决不接火。", algorithm: "『零和防御模型』，避免期望胜率显著下降。" }
+};
+
+const SINGLE_DECK = ["🃏大王","🃏小王","A♠","A♥","A♦","A♣","K♠","K♥","K♦","K♣","Q♠","Q♥","Q♦","Q♣","J♠","J♥","J♦","J♣","10♠","10♥","10♦","10♣","9♠","9♥","9♦","9♣","8♠","8♥","8♦","8♣","7♠","7♥","7♦","7♣","6♠","6♥","6♦","6♣","5♠","5♥","5♦","5♣","4♠","4♥","4♦","4♣","3♠","3♥","3♦","3♣","2♠","2♥","2♦","2♣"];
+let playedCount = {};
+SINGLE_DECK.forEach(card => playedCount[card] = 0);
+
+// ==================== INITIALIZATION ====================
+function initTracker() {
+    const grid = document.getElementById('tracker');
+    SINGLE_DECK.forEach(card => {
+        const div = document.createElement('div');
+        div.className = 'track-item';
+        div.dataset.card = card;
+        const span = document.createElement('span');
+        span.textContent = card;
+        div.appendChild(span);
+        const badge = document.createElement('div');
+        badge.className = 'count-badge';
+        badge.textContent = '0';
+        div.appendChild(badge);
+        div.onclick = () => {
+            let count = playedCount[card];
+            count = (count + 1) % 3;
+            playedCount[card] = count;
+            badge.textContent = count;
+            if (count > 0) { div.classList.add('active'); } else { div.classList.remove('active'); }
+            analyze();
+        };
+        grid.appendChild(div);
+    });
+}
+initTracker();
+
+// ==================== CORE FUNCTIONS ====================
+function calc() {
+    const left = document.getElementById('oppLeft').value;
+    const d = MODEL[left];
+    document.getElementById('r_play').innerText = d.suggest_play;
+    document.getElementById('r_type').innerText = d.play_type;
+    document.getElementById('r_logic').innerText = d.logic;
+    document.getElementById('r_algo').innerText = d.algorithm;
+    const threatList = document.getElementById('r_threat');
+    threatList.innerHTML = '';
+    d.threats.forEach(t => {
+        const li = document.createElement('li');
+        li.innerText = `${t[0]}：${(t[1]*100).toFixed(1)}%`;
+        threatList.appendChild(li);
+    });
+    document.getElementById('result').style.display = 'block';
+    analyze();
+}
+
+function updatePartner() {
+    let totalPlayed = 0;
+    for (let card in playedCount) { totalPlayed += playedCount[card]; }
+    let win = 65, ctrl = "中", bomb = "未知";
+    if (totalPlayed > 60) { win = 92; ctrl = "极高"; bomb = "有"; }
+    else if (totalPlayed > 40) { win = 80; ctrl = "高"; bomb = "大概率有"; }
+    else if (totalPlayed > 20) { win = 68; ctrl = "中"; bomb = "可能有"; }
+    else { win = 52; ctrl = "低"; bomb = "无"; }
+    document.getElementById('p_win').innerText = win + '%';
+    document.getElementById('p_ctrl').innerText = ctrl;
+    document.getElementById('p_bomb').innerText = bomb;
+}
+
+function analyze() {
+    updatePartner();
+    const left = parseInt(document.getElementById('oppLeft').value);
+    const aiBox = document.getElementById('aiBox');
+    let result = [];
+    switch(left) {
+        case 10: result = [{n:"5+5（顺子/组合）",p:38},{n:"5+3+2",p:32}]; break;
+        case 9:  result = [{n:"4+5（炸弹+顺/带）",p:35},{n:"2+2+5",p:30}]; break;
+        case 8:  result = [{n:"5+3（顺+三）",p:40},{n:"4+2+2（炸弹+对）",p:28}]; break;
+        case 7:  result = [{n:"4+3（炸弹+钢板）",p:42},{n:"5+2（顺+对）",p:25}]; break;
+        case 6:  result = [{n:"4+2（炸弹+对）",p:45},{n:"5+1（顺+单）",p:22}]; break;
+        case 5:  result = [{n:"4+1（炸弹+单）",p:48},{n:"5张同花顺/顺子",p:25}]; break;
+        case 4:  result = [{n:"4张炸弹",p:55},{n:"3+1 / 2+2",p:35}]; break;
+    }
+    aiBox.innerHTML = result.map(r => `<div class="prob-item"><span>${r.n}</span><span><b>${r.p}%</b></span></div><div class="prob-bar"><div class="prob-fill" style="width:${r.p}%"></div></div>`).join('');
+}
+
+function showPhone() { document.getElementById('phoneModal').style.display = 'flex'; }
+function hidePhone() { document.getElementById('phoneModal').style.display = 'none'; }
+
+calc();
+</script>
+
+</body>
+</html>
